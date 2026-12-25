@@ -1,0 +1,1 @@
+{ "name": "gcc-iban-validator", "version": "1.0.0", "description": "IBAN validation with SWIFT registry formats", "license": "MIT", "author": "Faijas Thacharakkal", "private": true, "main": "iban.js", "scripts": { "test": "node --test" } }
