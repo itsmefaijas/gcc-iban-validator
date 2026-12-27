@@ -25,10 +25,21 @@
     row('Account part', r.account);
     if (r.suggestedCheck) row('Check digits would be', r.suggestedCheck + ' (only if the rest is correct)');
     box.appendChild(dl);
+    if (r.errors[0] === 'checksum') {
+      var fx = IBAN.typoFixes(r.iban);
+      if (fx.length) {
+        box.appendChild(el('p', 'Possible typing mistakes. Pick one only if it matches the paper or message you copied from:', 'muted'));
+        var ul = el('ul', null, 'fixes');
+        fx.forEach(function (f) { var li = el('li'), b = el('button', f.formatted, 'mono'); b.type = 'button'; b.onclick = function () { $('iban').value = f.formatted; showOne(); }; li.appendChild(b); li.appendChild(el('span', ' ' + f.change, 'muted')); ul.appendChild(li); });
+        box.appendChild(ul);
+      }
+    }
     if (r.valid) {
-      var b = el('button', 'Copy without spaces'); b.type = 'button';
-      b.onclick = function () { navigator.clipboard.writeText(r.iban); b.textContent = 'Copied'; };
-      box.appendChild(b);
+      var acts = el('div', null, 'actions');
+      [['Copy without spaces', r.iban], ['Copy with spaces', r.formatted], ['Copy hidden (for a screenshot)', IBAN.mask(r.iban)]].forEach(function (x) {
+        var b = el('button', x[0]); b.type = 'button'; b.onclick = function () { navigator.clipboard.writeText(x[1]); var o = b.textContent; b.textContent = 'Copied'; setTimeout(function () { b.textContent = o; }, 1200); }; acts.appendChild(b);
+      });
+      box.appendChild(acts);
     }
   }
 
@@ -62,9 +73,21 @@
   }
 
   function tab(which) {
-    $('one').hidden = which !== 'one'; $('bulk').hidden = which !== 'bulk';
-    $('t-one').setAttribute('aria-selected', which === 'one'); $('t-bulk').setAttribute('aria-selected', which === 'bulk');
+    ['one', 'bulk', 'build'].forEach(function (k) { $(k).hidden = which !== k; $('t-' + k).setAttribute('aria-selected', which === k); });
   }
+  Object.keys(IBAN.REGISTRY).filter(function (cc) { return IBAN.REGISTRY[cc][2] === 1; }).sort(function (a, b) { var ga = IBAN.GCC.indexOf(a), gb = IBAN.GCC.indexOf(b); if (ga >= 0 || gb >= 0) return (ga < 0 ? 99 : ga) - (gb < 0 ? 99 : gb); return IBAN.REGISTRY[a][4].localeCompare(IBAN.REGISTRY[b][4]); })
+    .forEach(function (cc) { var o = el('option', IBAN.REGISTRY[cc][4] + ' (' + cc + ')'); o.value = cc; $('bCountry').appendChild(o); });
+  function buildIt() {
+    var cc = $('bCountry').value, sp = IBAN.REGISTRY[cc], bl = sp[3] - sp[2] + 1; $('bHint').textContent = sp[4] + ': bank code ' + bl + ' characters, account part up to ' + (sp[0] - 4 - bl) + '. IBAN length ' + sp[0] + '.';
+    var box = $('bOut'); box.innerHTML = ''; if (!$('bBank').value.trim() || !$('bAcc').value.trim()) return;
+    var r = IBAN.build(cc, $('bBank').value, $('bAcc').value);
+    if (r.error) { box.appendChild(el('p', r.error, 'bad')); return; }
+    box.appendChild(el('p', r.formatted, 'mono big ok'));
+    if (r.padded) box.appendChild(el('p', 'Added ' + r.padded + ' zero' + (r.padded === 1 ? '' : 's') + ' before the account number, as banks usually do.', 'muted'));
+    var b = el('button', 'Copy'); b.type = 'button'; b.onclick = function () { navigator.clipboard.writeText(r.iban); b.textContent = 'Copied'; }; box.appendChild(b);
+  }
+  ['bCountry', 'bBank', 'bAcc'].forEach(function (k) { $(k).addEventListener('input', buildIt); $(k).addEventListener('change', buildIt); });
+  buildIt();
 
   IBAN.GCC.forEach(function (cc) {
     var s = IBAN.REGISTRY[cc], tr = el('tr');
@@ -78,4 +101,5 @@
   $('csv').addEventListener('click', downloadCsv);
   $('t-one').addEventListener('click', function () { tab('one'); });
   $('t-bulk').addEventListener('click', function () { tab('bulk'); });
+  $('t-build').addEventListener('click', function () { tab('build'); });
 })();

@@ -8,6 +8,10 @@ Check an IBAN for **Oman, UAE, Saudi Arabia, Qatar, Bahrain, Kuwait** and 80+ ot
 - ISO 13616 mod 97-10 check digits (no BigInt needed)
 - Shows the bank code and account part, and the correct check digits when only they are wrong
 - Bulk mode: paste a list, get a table and a CSV
+- Typing-mistake finder: when the check digits fail, lists the IBANs one wrong character or one swap away that would pass
+- Make an IBAN from a bank code and account number (zero-padded, correct check digits)
+- Copy without spaces, with spaces, or with the middle hidden for screenshots
+- Arabic-Indic digits and hidden direction marks from copied text are handled
 - Accepts spaces, dashes, lower case and an `IBAN` prefix
 - Nothing is sent to a server
 

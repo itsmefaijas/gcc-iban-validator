@@ -41,3 +41,20 @@ test('registry lengths match BBAN formats', () => {
     assert.equal(n + 4, spec[0], cc);
   }
 });
+
+test('typo fixes find the IBAN one mistake away', () => {
+  const good = 'AE070331234567890123456';
+  const swapped = 'AE070331234567809123456';
+  const f = I.typoFixes(swapped); assert.ok(f.some(x => x.iban === good)); assert.match(f[0].change, /swap/);
+  const wrong = 'AE070331234567890123459'; const g = I.typoFixes(wrong); assert.ok(g.some(x => x.iban === good)); assert.ok(g.every(x => I.validate(x.iban).valid));
+  assert.deepEqual(I.typoFixes(good), []); assert.deepEqual(I.typoFixes('AE07'), []);
+});
+
+test('mask, build, Arabic digits', () => {
+  assert.equal(I.mask('OM640250000000000000000'), 'OM64 •••• •••• •••• •••0 000');
+  const b = I.build('OM', '025', '0'); assert.equal(b.iban, 'OM640250000000000000000'); assert.equal(b.padded, 15);
+  assert.equal(I.build('AE', '033', '1234567890123456').iban, 'AE070331234567890123456');
+  assert.match(I.build('AE', '33', '1').error, /3 characters/); assert.match(I.build('ZZ', '1', '1').error, /Unknown/);
+  assert.match(I.build('AE', '033', '12345678901234567').error, /up to 16/);
+  assert.equal(I.validate('IBAN: AE٠٧ ٠٣٣١ ٢٣٤٥ ٦٧٨٩ ٠١٢٣ ٤٥٦').valid, true);
+});

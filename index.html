@@ -23,6 +23,7 @@
     <div class="tabs" role="tablist">
       <button role="tab" id="t-one" aria-selected="true">One IBAN</button>
       <button role="tab" id="t-bulk" aria-selected="false">Check a list</button>
+      <button role="tab" id="t-build" aria-selected="false">Make an IBAN</button>
     </div>
     <section id="one" class="card">
       <label class="field"><span>IBAN</span><input id="iban" class="mono big" autocomplete="off" spellcheck="false" placeholder="OM64 0250 0000 0000 0000 000"></label>
@@ -33,6 +34,16 @@
       <div class="actions"><button type="button" id="check">Check list</button><button type="button" id="csv">Download CSV</button></div>
       <p id="bulkSummary" class="muted"></p>
       <table id="bulkTable" hidden><thead><tr><th>IBAN</th><th>Country</th><th>Bank code</th><th>Result</th></tr></thead><tbody></tbody></table>
+    </section>
+    <section id="build" class="card" hidden>
+      <p class="muted">Turn a bank code and account number into an IBAN with the right check digits. Ask your bank for the official IBAN before you share it.</p>
+      <div class="row">
+        <label class="field"><span>Country</span><select id="bCountry"></select></label>
+        <label class="field"><span>Bank code</span><input id="bBank" class="mono" autocomplete="off" spellcheck="false"></label>
+        <label class="field"><span>Account number</span><input id="bAcc" class="mono" autocomplete="off" spellcheck="false"></label>
+      </div>
+      <p id="bHint" class="muted"></p>
+      <div id="bOut" aria-live="polite"></div>
     </section>
     <section class="card">
       <h2>GCC IBAN formats</h2>

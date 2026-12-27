@@ -99,3 +99,6 @@ textarea{width:100%;min-height:8rem;padding:.65rem .75rem;border:1px solid var(-
 .big{font-size:1.25rem;letter-spacing:.04em}
 dl{display:grid;grid-template-columns:max-content 1fr;gap:.3rem 1rem;margin:.5rem 0}dt{color:var(--muted)}dd{margin:0}
 .tabs{display:flex;gap:.5rem;margin:1rem 0 0}.tabs button{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:10px;padding:.5rem 1rem;cursor:pointer}.tabs button[aria-selected=true]{background:var(--blue);color:#fff;border-color:var(--blue)}
+
+/* v3 features */
+.fixes{list-style:none;padding:0;display:grid;gap:.35rem}.fixes button{font-size:.95rem}

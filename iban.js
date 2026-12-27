@@ -52,7 +52,7 @@
     return (cache[fmt] = new RegExp('^' + re + '$'));
   }
 
-  function clean(s) { return String(s || '').toUpperCase().replace(/^IBAN/, '').replace(/[\s\-.]/g, ''); }
+  function clean(s) { return westernDigits(s).toUpperCase().replace(/^\s*IBAN[:\s]*/, '').replace(/[\s\-.\u200e\u200f]/g, ''); }
 
   /** mod 97 of the rearranged IBAN, computed in chunks so it works without BigInt. */
   function mod97(str) {
@@ -94,5 +94,41 @@
     return res;
   }
 
-  return { REGISTRY: R, GCC: GCC, clean: clean, mod97: mod97, format: format, checkDigits: checkDigits, validate: validate };
+
+  function allowed(fmt, pos) { var m, rx = /(\d+)!([nac])/g, at = 0; while ((m = rx.exec(fmt))) { at += +m[1]; if (pos < at) return m[2]; } return 'c'; }
+  /** When the check digits fail: IBANs one typo away (one wrong character, or two neighbours swapped) that pass. */
+  function typoFixes(input, max) {
+    var s = clean(input), spec = R[s.slice(0, 2)], out = [], seen = {};
+    if (!spec || s.length !== spec[0] || validate(s).valid) return out;
+    function tryIt(c, how) { if (seen[c]) return; seen[c] = 1; var r = validate(c); if (r.valid) out.push({ iban: c, formatted: r.formatted, change: how }); }
+    for (var i = 2; i < s.length; i++) {
+      var kind = i < 4 ? 'n' : allowed(spec[1], i - 4), chars = kind === 'n' ? '0123456789' : kind === 'a' ? 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' : '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+      for (var k = 0; k < chars.length; k++) if (chars[k] !== s[i]) tryIt(s.slice(0, i) + chars[k] + s.slice(i + 1), 'character ' + (i + 1) + ': ' + s[i] + ' → ' + chars[k]);
+      if (i < s.length - 1 && s[i] !== s[i + 1]) tryIt(s.slice(0, i) + s[i + 1] + s[i] + s.slice(i + 2), 'swap characters ' + (i + 1) + ' and ' + (i + 2));
+    }
+    out.sort(function (a, b) { return (/^swap/.test(a.change) ? 0 : 1) - (/^swap/.test(b.change) ? 0 : 1); });
+    return out.slice(0, max || 6);
+  }
+  /** Hide the middle for sharing: OM64 •••• •••• •••• •••0 000. */
+  function mask(iban, keep) {
+    var s = clean(iban), k = keep == null ? 4 : keep;
+    if (s.length <= 4 + k) return format(s);
+    return format(s.slice(0, 4) + s.slice(4, s.length - k).replace(/./g, '•') + s.slice(-k));
+  }
+  /** Build an IBAN from a bank code and account number, padding the account with zeros on the left. */
+  function build(country, bankCode, account) {
+    var cc = String(country || '').toUpperCase(), spec = R[cc]; if (!spec) return { error: 'Unknown country code.' };
+    var bankLen = spec[3] - spec[2] + 1, b = clean(bankCode), a = clean(account), restLen = spec[0] - 4 - bankLen;
+    if (spec[2] !== 1) return { error: 'For this country, build the IBAN with your bank.' };
+    if (b.length !== bankLen) return { error: 'The bank code for ' + spec[4] + ' has ' + bankLen + ' characters.' };
+    if (!a || a.length > restLen) return { error: 'The account part for ' + spec[4] + ' has up to ' + restLen + ' characters.' };
+    var bban = b + new Array(restLen - a.length + 1).join('0') + a;
+    if (!bbanRegex(spec[1]).test(bban)) return { error: 'That bank code or account number does not fit the ' + spec[4] + ' format.' };
+    var iban = cc + checkDigits(cc, bban) + bban;
+    return { iban: iban, formatted: format(iban), padded: restLen - a.length };
+  }
+  /** Accept Arabic-Indic and Persian digits too. */
+  function westernDigits(s) { return String(s || '').replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x660); }).replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x6F0); }); }
+
+  return { typoFixes: typoFixes, mask: mask, build: build, westernDigits: westernDigits, REGISTRY: R, GCC: GCC, clean: clean, mod97: mod97, format: format, checkDigits: checkDigits, validate: validate };
 });
